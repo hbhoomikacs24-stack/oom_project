@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivicFix Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: sticky civic app bar, one view visible at a time, content column max 1080px */
+:root{
+  --bg:#f3f6f7; --surface:#ffffff; --surface-2:#e8eef0; --line:#d3dde0;
+  --fg:#14232a; --muted:#56686f; --accent:#0b6e75; --accent-fg:#ffffff; --accent-soft:#d8eeef;
+  --warn:#9a5b00; --warn-bg:#fdf0d9; --ok:#1d7a3c; --ok-bg:#dcf3e3; --bad:#b42318; --bad-bg:#fde4e1;
+  --info:#2453a6; --info-bg:#e1eafb; --violet:#6b3fa0; --violet-bg:#eee5f8;
+  --font:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f181b; --surface:#16232750; --surface:#172428; --surface-2:#1f3035; --line:#2c4046;
+  --fg:#e4eef0; --muted:#97acb2; --accent:#4cc0c7; --accent-fg:#06272a; --accent-soft:#163e42;
+  --warn:#f0b350; --warn-bg:#3a2a10; --ok:#5dcf86; --ok-bg:#133222; --bad:#ff8a7e; --bad-bg:#3d1914;
+  --info:#8db1ff; --info-bg:#1a2a4a; --violet:#c3a1ec; --violet-bg:#2c1f3e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f181b; --surface:#172428; --surface-2:#1f3035; --line:#2c4046;
+  --fg:#e4eef0; --muted:#97acb2; --accent:#4cc0c7; --accent-fg:#06272a; --accent-soft:#163e42;
+  --warn:#f0b350; --warn-bg:#3a2a10; --ok:#5dcf86; --ok-bg:#133222; --bad:#ff8a7e; --bad-bg:#3d1914;
+  --info:#8db1ff; --info-bg:#1a2a4a; --violet:#c3a1ec; --violet-bg:#2c1f3e; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+td.mono{white-space:nowrap}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.4rem;font-weight:700}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.mono{font-family:var(--mono);font-size:.85em}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* App bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:16px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.1rem;text-decoration:none;color:var(--fg)}
+.brand svg{flex:none}
+nav{display:flex;gap:2px;flex-wrap:wrap;flex:1;min-width:0}
+nav a{text-decoration:none;color:var(--muted);font-weight:600;font-size:.88rem;padding:6px 10px;border-radius:6px}
+nav a:hover{color:var(--fg);background:var(--surface-2)}
+nav a[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.who{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+.who select{font:inherit;font-weight:600;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+
+main{padding-block:28px 64px}
+.view{display:grid;gap:24px}
+.head{display:grid;gap:6px}
+.head p{color:var(--muted);max-width:62ch}
+.eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.grid2>*{min-width:0}
+
+/* Buttons & forms */
+.btn{font:inherit;font-weight:700;font-size:.9rem;border-radius:8px;padding:10px 16px;border:1px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.primary{background:var(--accent);color:var(--accent-fg)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn.small{padding:6px 10px;font-size:.8rem}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn:hover{filter:brightness(1.07)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+form{display:grid;gap:14px}
+.field{display:grid;gap:5px;min-width:0}
+.field label,.lbl{font-weight:600;font-size:.85rem}
+.field small{color:var(--muted);font-size:.78rem}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:.85rem;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);font-size:.88rem;display:grid;gap:8px;justify-items:center}
+.drop img{max-height:140px;border-radius:6px}
+
+/* Status pills — one colour per complaint state */
+.pill{display:inline-block;font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.s-Submitted{background:var(--surface-2);color:var(--muted)}
+.s-Under-Review{background:var(--info-bg);color:var(--info)}
+.s-Assigned{background:var(--violet-bg);color:var(--violet)}
+.s-In-Progress{background:var(--warn-bg);color:var(--warn)}
+.s-Resolved{background:var(--ok-bg);color:var(--ok)}
+.s-Closed{background:var(--ok-bg);color:var(--ok);opacity:.75}
+.s-Rejected{background:var(--bad-bg);color:var(--bad)}
+.s-Reopened{background:var(--warn-bg);color:var(--warn)}
+.pri{font-size:.74rem;font-weight:700}
+.pri-High{color:var(--bad)} .pri-Medium{color:var(--warn)} .pri-Low{color:var(--muted)}
+
+/* Home */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center}
+.hero>*{min-width:0}
+.hero p.lead{font-size:1.08rem;color:var(--muted);max-width:52ch;margin-top:12px}
+.hero .row{margin-top:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;counter-increment:s;display:grid;gap:4px}
+.steps li::before{content:counter(s);font-weight:800;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);margin-bottom:6px}
+.steps p{color:var(--muted);font-size:.88rem}
+.mapcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.mapcard svg{width:100%;height:auto;border-radius:8px;background:var(--surface-2)}
+
+/* Tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:640px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td .sub{color:var(--muted);font-size:.8rem}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+
+/* Tracker timeline */
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.timeline li{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:18px}
+.timeline li::after{content:"";position:absolute;left:13px;top:26px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::after{display:none}
+.timeline .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:.8rem;font-weight:800;color:var(--muted);z-index:1}
+.timeline li.done .dot{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.timeline li.done::after{background:var(--accent)}
+.timeline li.now .dot{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.timeline li.bad .dot{background:var(--bad);border-color:var(--bad);color:#fff}
+.timeline b{display:block}
+.timeline small{color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600;min-width:0}
+
+/* Admin */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;border-top:4px solid var(--kc,var(--accent))}
+.kpi b{font-size:1.7rem;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.8rem;color:var(--muted)}
+.bars{display:grid;gap:8px}
+.barrow{display:grid;grid-template-columns:120px 1fr 32px;gap:10px;align-items:center;font-size:.85rem}
+.barrow .track{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.barrow .fill{height:100%;background:var(--accent);border-radius:5px}
+.barrow b{text-align:right;font-variant-numeric:tabular-nums}
+td select{padding:5px 6px;font-size:.82rem;width:auto}
+.stars{display:flex;gap:4px}
+.stars button{font-size:1.5rem;background:none;border:0;cursor:pointer;color:var(--line);padding:0 2px}
+.stars button.on{color:var(--warn)}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:8px;font-weight:600;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .barrow{grid-template-columns:90px 1fr 28px}
+}
+@media (prefers-reduced-motion:no-preference){.view{animation:fade .25s ease}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#home">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="var(--accent)"/><path d="M14 6c-3.3 0-6 2.6-6 5.9 0 4.3 6 10.1 6 10.1s6-5.8 6-10.1C20 8.6 17.3 6 14 6z" fill="var(--accent-fg)"/><path d="M11.4 12l1.8 1.8 3.4-3.4" stroke="var(--accent)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      CivicFix
+    </a>
+    <nav id="nav" aria-label="Pages"></nav>
+    <div class="who"><label for="role">Viewing as</label>
+      <select id="role"><option>Citizen</option><option>Admin</option><option>Department Staff</option></select>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1. HOME -->
+<section class="view" id="v-home">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Smart Community Problem Reporting</div>
+      <h1>Report a civic problem. Follow it until it is fixed.</h1>
+      <p class="lead">Potholes, broken streetlights, garbage pile-ups, water leaks. Raise a complaint with a photo and location, and see every step as the right department picks it up.</p>
+      <div class="row">
+        <a class="btn primary" href="#report">Report a problem</a>
+        <a class="btn ghost" href="#track">Track a complaint</a>
+      </div>
+    </div>
+    <div class="mapcard">
+      <div class="row" style="justify-content:space-between"><b>Live complaints near you</b><span class="pill s-In-Progress" id="openCount"></span></div>
+      <svg viewBox="0 0 320 180" role="img" aria-label="Map of complaints by ward">
+        <g stroke="var(--line)" stroke-width="10" stroke-linecap="round" fill="none">
+          <path d="M-10 60 H330"/><path d="M-10 130 H330"/><path d="M90 -10 V190"/><path d="M220 -10 V190"/><path d="M20 190 L300 -10" stroke-width="7"/>
+        </g>
+        <g id="pins"></g>
+      </svg>
+      <div class="row" style="font-size:.78rem;color:var(--muted);gap:14px">
+        <span><span class="pill s-Submitted">●</span> New</span><span><span class="pill s-In-Progress">●</span> In progress</span><span><span class="pill s-Resolved">●</span> Resolved</span>
+      </div>
+    </div>
+  </div>
+  <div class="stats" id="homeStats"></div>
+  <div class="head"><div class="eyebrow">How it works</div><h2>From report to resolution in four steps</h2></div>
+  <ol class="steps">
+    <li><h3>Report</h3><p>Pick a category, describe the issue, add a photo and the location.</p></li>
+    <li><h3>Verify</h3><p>The admin reviews the complaint and rejects duplicates or spam.</p></li>
+    <li><h3>Assign &amp; fix</h3><p>It goes to the right department and a field officer works on it.</p></li>
+    <li><h3>Close &amp; rate</h3><p>You get notified, confirm the fix and rate the service, or reopen it.</p></li>
+  </ol>
+</section>
+
+<!-- 2a. REGISTER -->
+<section class="view" id="v-register" hidden>
+  <div class="grid2">
+    <div class="head"><div class="eyebrow">New account</div><h2>Create your CivicFix account</h2><p>Register once to report problems, follow their status and get notified when they are resolved.</p></div>
+    <form class="panel" id="regForm">
+      <div class="field"><label for="rName">Full name</label><input id="rName" required value="H Bhoomika"></div>
+      <div class="cols">
+        <div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" required value="bhoomika.h@example.com"></div>
+        <div class="field"><label for="rPhone">Mobile number</label><input id="rPhone" inputmode="tel" pattern="[0-9]{10}" required value="9876543210"><small>10 digits, used for SMS updates</small></div>
+      </div>
+      <div class="cols">
+        <div class="field"><label for="rWard">Ward</label><select id="rWard"></select></div>
+        <div class="field"><label for="rPass">Password</label><input id="rPass" type="password" minlength="6" required value="secret123"></div>
+      </div>
+      <label class="row" style="font-size:.88rem"><input type="checkbox" id="rTerms" required checked style="width:auto"> I agree to report genuine issues only.</label>
+      <button class="btn primary" type="submit">Create account</button>
+      <p style="font-size:.88rem">Already registered? <a href="#login">Log in</a></p>
+    </form>
+  </div>
+</section>
+
+<!-- 2b. LOGIN -->
+<section class="view" id="v-login" hidden>
+  <div class="grid2">
+    <div class="head"><div class="eyebrow">Sign in</div><h2>Log in to CivicFix</h2><p>Citizens see their own complaints. Admins and department staff go to their dashboards.</p></div>
+    <form class="panel" id="loginForm">
+      <div class="field"><span class="lbl">Log in as</span>
+        <div class="chips" id="loginRole">
+          <button type="button" class="chip" aria-pressed="true">Citizen</button>
+          <button type="button" class="chip" aria-pressed="false">Admin</button>
+          <button type="button" class="chip" aria-pressed="false">Department Staff</button>
+        </div>
+      </div>
+      <div class="field"><label for="lEmail">Email or mobile</label><input id="lEmail" required value="bhoomika.h@example.com"></div>
+      <div class="field"><label for="lPass">Password</label><input id="lPass" type="password" required value="secret123"></div>
+      <button class="btn primary" type="submit">Log in</button>
+      <p style="font-size:.88rem">New here? <a href="#register">Create an account</a></p>
+    </form>
+  </div>
+</section>
+
+<!-- 3. REPORT COMPLAINT -->
+<section class="view" id="v-report" hidden>
+  <div class="head"><div class="eyebrow">Citizen</div><h2>Report a problem</h2><p>Give enough detail for the field team to find and fix it. Fields marked with a description are required.</p></div>
+  <form class="panel" id="reportForm">
+    <div class="field"><span class="lbl">Category</span><div class="chips" id="catChips"></div></div>
+    <div class="field"><label for="cTitle">Short title</label><input id="cTitle" required maxlength="80" placeholder="e.g. Deep pothole near bus stop"></div>
+    <div class="field"><label for="cDesc">Description</label><textarea id="cDesc" required placeholder="What is the problem, how long has it been there, is it dangerous?"></textarea></div>
+    <div class="cols">
+      <div class="field"><label for="cWard">Ward</label><select id="cWard"></select></div>
+      <div class="field"><label for="cLand">Landmark / address</label><input id="cLand" required placeholder="e.g. Opp. Bull Temple Road bus stop"></div>
+      <div class="field"><label for="cPri">Urgency</label><select id="cPri"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
+    </div>
+    <div class="field"><label for="cPhoto">Photo (optional)</label>
+      <div class="drop" id="dropBox"><span id="dropTxt">Attach a JPG or PNG of the problem</span><img id="dropImg" alt="Attached photo preview" hidden><input id="cPhoto" type="file" accept="image/*" style="max-width:260px"></div>
+    </div>
+    <div class="row"><button class="btn primary" type="submit">Submit complaint</button><button class="btn ghost" type="reset">Clear</button></div>
+  </form>
+</section>
+
+<!-- 4. MY COMPLAINTS -->
+<section class="view" id="v-complaints" hidden>
+  <div class="head"><div class="eyebrow">Citizen</div><h2>My complaints</h2><p>Every complaint you have submitted, newest first. Open one to see its full history.</p></div>
+  <div class="row">
+    <input id="qSearch" placeholder="Search by ID or title" style="max-width:260px">
+    <select id="qStatus" style="width:auto"><option value="">All statuses</option></select>
+    <a class="btn primary small" href="#report" style="margin-left:auto">+ New complaint</a>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>ID</th><th>Problem</th><th>Category</th><th>Filed</th><th>Status</th><th></th></tr></thead><tbody id="myRows"></tbody></table></div>
+</section>
+
+<!-- 5. TRACK STATUS -->
+<section class="view" id="v-track" hidden>
+  <div class="head"><div class="eyebrow">Status tracking</div><h2>Track a complaint</h2><p>Enter the complaint ID from your confirmation message.</p></div>
+  <form class="row" id="trackForm"><input id="tId" placeholder="CMP-2026-0142" style="max-width:240px" required><button class="btn primary" type="submit">Track</button></form>
+  <div class="grid2" id="trackOut"></div>
+</section>
+
+<!-- 6. ADMIN DASHBOARD -->
+<section class="view" id="v-admin" hidden>
+  <div class="head"><div class="eyebrow">Admin</div><h2>Admin dashboard</h2><p>Verify new complaints, assign them to a department, and watch what is overdue.</p></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-bottom:12px">Complaints by category</h3><div class="bars" id="catBars"></div></div>
+    <div class="panel"><h3 style="margin-bottom:12px">Complaints by status</h3><div class="bars" id="statBars"></div></div>
+  </div>
+  <div class="row"><h3>All complaints</h3><select id="aFilter" style="width:auto;margin-left:auto"><option value="">All statuses</option></select></div>
+  <div class="tablewrap"><table><thead><tr><th>ID</th><th>Problem</th><th>Ward</th><th>Priority</th><th>Status</th><th>Department</th><th>Action</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+</section>
+
+<!-- 7. RESOLUTION / UPDATE -->
+<section class="view" id="v-resolve" hidden>
+  <div class="head"><div class="eyebrow">Department staff</div><h2>Update &amp; resolve</h2><p>Pick an assigned complaint, post progress, and mark it resolved with a remark and proof photo.</p></div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:10px;align-content:start">
+      <h3>My work queue</h3>
+      <div id="queue" style="display:grid;gap:8px"></div>
+    </div>
+    <form class="panel" id="resForm">
+      <div id="resInfo"></div>
+      <div class="field"><label for="resStatus">New status</label><select id="resStatus"><option>In Progress</option><option>Resolved</option></select></div>
+      <div class="field"><label for="resNote">Remark for the citizen</label><textarea id="resNote" required>Pothole filled with cold-mix asphalt and the area levelled.</textarea></div>
+      <div class="field"><label for="resPhoto">Proof photo</label><input id="resPhoto" type="file" accept="image/*"></div>
+      <button class="btn primary" type="submit">Save update</button>
+    </form>
+  </div>
+  <div class="panel" id="feedback"></div>
+</section>
+
+<p class="note">CivicFix is a UI prototype for SIH26043, OOM mini-project, BMSCE. Data is sample data held in the page and resets on reload.</p>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<div id="jsErr" hidden style="position:fixed;top:0;left:0;right:0;background:#b42318;color:#fff;padding:12px 16px;z-index:99;font:14px monospace"></div>
+<script>
+window.addEventListener("error",function(e){var b=document.getElementById("jsErr");b.hidden=false;b.textContent="JavaScript error: "+e.message+" (line "+e.lineno+")";});
+</script>
+<script>
+const WARDS=["Basavanagudi","Jayanagar","Hanumanthanagar","Banashankari","Malleshwaram","Koramangala"];
+const CATS=["Pothole","Streetlight","Garbage","Water leakage","Drainage","Stray animals"];
+const DEPTS={"Pothole":"Roads & Infrastructure","Streetlight":"Electrical","Garbage":"Solid Waste Mgmt","Water leakage":"Water Supply (BWSSB)","Drainage":"Storm Water Drains","Stray animals":"Animal Husbandry"};
+const FLOW=["Submitted","Under Review","Assigned","In Progress","Resolved","Closed"];
+const STATUSES=[...FLOW,"Rejected","Reopened"];
+const cls=s=>"s-"+s.replace(/ /g,"-");
+const d=(n)=>{const x=new Date(2026,11,5);x.setDate(x.getDate()-n);return x};
+const fmt=x=>x.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const NOTES={"Submitted":"Complaint received.","Under Review":"Admin is verifying the details.","Assigned":"Sent to the department.","In Progress":"Field officer is on site.","Resolved":"Work completed by the department.","Closed":"Citizen confirmed the fix."};
+let seq=148;
+const state={role:"Citizen",user:"H Bhoomika",cat:"Pothole",photo:null,selected:null,complaints:[
+ mk(142,"Deep pothole near bus stop","Pothole","Basavanagudi","Opp. Bull Temple Road bus stop","High","In Progress",6,"H Bhoomika"),
+ mk(139,"Streetlight not working for a week","Streetlight","Jayanagar","4th Block, 11th Main","Medium","Resolved",11,"H Bhoomika",5),
+ mk(145,"Garbage not collected for 4 days","Garbage","Basavanagudi","Gandhi Bazaar main road","Medium","Under Review",2,"H Bhoomika"),
+ mk(131,"Water pipe leaking on footpath","Water leakage","Hanumanthanagar","Near Kumaraswamy Temple","High","Closed",19,"H Bhoomika",4),
+ mk(146,"Open drain overflowing after rain","Drainage","Banashankari","2nd Stage, 27th Cross","High","Submitted",1,"Gayatri S J"),
+ mk(144,"Stray dogs chasing children","Stray animals","Koramangala","5th Block park","Medium","Assigned",3,"Harini R J"),
+ mk(140,"Broken streetlight pole","Streetlight","Malleshwaram","8th Cross","Low","In Progress",8,"Lavanya T"),
+ mk(137,"Duplicate garbage complaint","Garbage","Jayanagar","4th Block","Low","Rejected",9,"Lavanya T"),
+ mk(147,"Pothole on service road","Pothole","Jayanagar","South End Circle","Medium","Submitted",0,"Lavanya T"),
+]};
+function mk(n,title,cat,ward,land,pri,status,ago,by,rating){
+  const i=FLOW.indexOf(status), hist=[];
+  const upto=status==="Rejected"?1:i;
+  for(let k=0;k<=upto;k++)hist.push({s:FLOW[k],at:d(Math.max(0,ago-k*Math.ceil(ago/6||0))),note:NOTES[FLOW[k]]});
+  if(status==="Rejected")hist.push({s:"Rejected",at:d(ago-1),note:"Duplicate of an existing complaint."});
+  return{id:"CMP-2026-0"+n,title,cat,ward,land,pri,status,filed:d(ago),by,dept:i>=2?DEPTS[cat]:"",hist,rating:rating||0,desc:"Reported by resident. "+title+"."};
+}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pill=s=>`<span class="pill ${cls(s)}">${s}</span>`;
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+function find(id){return state.complaints.find(c=>c.id.toLowerCase()===id.trim().toLowerCase())}
+function setStatus(c,s,note){c.status=s;c.hist.push({s,at:new Date(2026,11,5),note:note||NOTES[s]||""});if(s==="Assigned")c.dept=DEPTS[c.cat]}
+
+const PAGES=[["home","Home"],["register","Register"],["login","Login"],["report","Report"],["complaints","My complaints"],["track","Track"],["admin","Admin"],["resolve","Resolve"]];
+$("#nav").innerHTML=PAGES.map(([k,l])=>`<a href="#${k}">${l}</a>`).join("");
+document.querySelectorAll("#rWard,#cWard").forEach(s=>s.innerHTML=WARDS.map(w=>`<option>${w}</option>`).join(""));
+document.querySelectorAll("#qStatus,#aFilter").forEach(s=>s.innerHTML+=STATUSES.map(w=>`<option>${w}</option>`).join(""));
+
+function show(){
+  let v=location.hash.slice(1); if(!PAGES.some(p=>p[0]===v))v="home";
+  document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+  document.querySelectorAll("#nav a").forEach(a=>{if(a.hash==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  ({home:rHome,complaints:rMine,track:rTrack,admin:rAdmin,resolve:rResolve}[v]||(()=>{}))();
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",show);
+$("#role").onchange=e=>{state.role=e.target.value;location.hash=state.role==="Admin"?"admin":state.role==="Citizen"?"complaints":"resolve";toast("Viewing as "+state.role)};
+
+/* HOME */
+function rHome(){
+  const cs=state.complaints, open=cs.filter(c=>!["Resolved","Closed","Rejected"].includes(c.status)).length;
+  const done=cs.filter(c=>["Resolved","Closed"].includes(c.status)).length;
+  $("#openCount").textContent=open+" open";
+  $("#homeStats").innerHTML=`<div class="stat"><b>${cs.length}</b><span>complaints this month</span></div><div class="stat"><b>${done}</b><span>resolved</span></div><div class="stat"><b>4.2 days</b><span>average fix time</span></div>`;
+  const pos=[[50,35],[150,40],[260,90],[60,150],[180,110],[280,150],[120,95],[240,25],[30,95]];
+  $("#pins").innerHTML=cs.map((c,i)=>{const [x,y]=pos[i%pos.length];const col=["Resolved","Closed"].includes(c.status)?"var(--ok)":["Submitted","Under Review"].includes(c.status)?"var(--muted)":"var(--warn)";
+    return `<g><title>${esc(c.title)} (${c.status})</title><circle cx="${x}" cy="${y}" r="9" fill="${col}" stroke="var(--surface)" stroke-width="3"/></g>`}).join("");
+}
+
+/* REGISTER / LOGIN */
+$("#regForm").onsubmit=e=>{e.preventDefault();state.user=$("#rName").value;toast("Account created for "+state.user+". Log in to continue.");location.hash="login"};
+$("#loginRole").onclick=e=>{if(e.target.tagName!=="BUTTON")return;[...e.currentTarget.children].forEach(b=>b.setAttribute("aria-pressed",b===e.target))};
+$("#loginForm").onsubmit=e=>{e.preventDefault();const r=$("#loginRole [aria-pressed=true]").textContent;state.role=r;$("#role").value=r;toast("Logged in as "+r);location.hash=r==="Admin"?"admin":r==="Citizen"?"complaints":"resolve"};
+
+/* REPORT */
+$("#catChips").innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===state.cat}">${c}</button>`).join("");
+$("#catChips").onclick=e=>{if(e.target.tagName!=="BUTTON")return;state.cat=e.target.textContent;[...e.currentTarget.children].forEach(b=>b.setAttribute("aria-pressed",b===e.target))};
+$("#cPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#dropImg").src=r.result;$("#dropImg").hidden=false;$("#dropTxt").textContent=f.name};r.readAsDataURL(f)};
+$("#reportForm").onreset=()=>{$("#dropImg").hidden=true;$("#dropTxt").textContent="Attach a JPG or PNG of the problem"};
+$("#reportForm").onsubmit=e=>{e.preventDefault();
+  const c={id:"CMP-2026-0"+(seq++),title:$("#cTitle").value,cat:state.cat,ward:$("#cWard").value,land:$("#cLand").value,pri:$("#cPri").value,status:"Submitted",filed:new Date(2026,11,5),by:state.user,dept:"",hist:[{s:"Submitted",at:new Date(2026,11,5),note:"Complaint received."}],rating:0,desc:$("#cDesc").value};
+  state.complaints.unshift(c);e.target.reset();toast("Complaint "+c.id+" submitted");$("#tId").value=c.id;location.hash="track"};
+
+/* MY COMPLAINTS */
+function rMine(){
+  const q=$("#qSearch").value.toLowerCase(), st=$("#qStatus").value;
+  const rows=state.complaints.filter(c=>c.by===state.user&&(!st||c.status===st)&&(c.id.toLowerCase().includes(q)||c.title.toLowerCase().includes(q)));
+  $("#myRows").innerHTML=rows.length?rows.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.title)}<div class="sub">${esc(c.land)}, ${c.ward}</div></td><td>${c.cat}</td><td>${fmt(c.filed)}</td><td>${pill(c.status)}</td><td><a class="btn ghost small" href="#track" data-id="${c.id}">View</a></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No complaints match. Try another search, or report a new problem.</td></tr>`;
+}
+$("#qSearch").oninput=rMine;$("#qStatus").onchange=rMine;
+document.addEventListener("click",e=>{const a=e.target.closest("[data-id]");if(a)$("#tId").value=a.dataset.id});
+
+/* TRACK */
+$("#trackForm").onsubmit=e=>{e.preventDefault();rTrack()};
+function rTrack(){
+  if(!$("#tId").value)$("#tId").value="CMP-2026-0142";
+  const c=find($("#tId").value);
+  if(!c){$("#trackOut").innerHTML=`<div class="panel">No complaint found with ID <span class="mono">${esc($("#tId").value)}</span>. Check the ID in your confirmation message.</div>`;return}
+  const rejected=c.status==="Rejected", cur=FLOW.indexOf(c.status==="Reopened"?"In Progress":c.status);
+  const steps=rejected?[{s:"Submitted"},{s:"Under Review"},{s:"Rejected"}]:FLOW.map(s=>({s}));
+  const tl=steps.map((st,i)=>{const h=[...c.hist].reverse().find(x=>x.s===st.s);
+    const k=rejected?(st.s==="Rejected"?"bad":"done"):(i<cur?"done":i===cur?(c.status==="Closed"?"done":"now"):"");
+    return `<li class="${k}"><span class="dot">${k==="bad"?"✕":k==="done"?"✓":i+1}</span><div><b>${st.s}</b><small>${h?fmt(h.at)+" · "+esc(h.note):"Pending"}</small></div></li>`}).join("");
+  $("#trackOut").innerHTML=`<div class="panel" style="display:grid;gap:14px;align-content:start">
+    <div class="row" style="justify-content:space-between"><span class="mono">${c.id}</span>${pill(c.status)}</div>
+    <h3>${esc(c.title)}</h3>
+    <dl class="kv"><dt>Category</dt><dd>${c.cat}</dd><dt>Location</dt><dd>${esc(c.land)}, ${c.ward}</dd><dt>Priority</dt><dd class="pri pri-${c.pri}">${c.pri}</dd><dt>Department</dt><dd>${c.dept||"Not assigned yet"}</dd><dt>Filed by</dt><dd>${esc(c.by)} on ${fmt(c.filed)}</dd></dl>
+    ${c.status==="Resolved"?`<div class="row"><button class="btn primary small" id="tClose">Confirm fix &amp; close</button><button class="btn danger small" id="tReopen">Not fixed, reopen</button></div>`:""}
+  </div><div class="panel"><h3 style="margin-bottom:14px">Progress</h3><ol class="timeline">${tl}</ol></div>`;
+  if(c.status==="Resolved"){$("#tClose").onclick=()=>{setStatus(c,"Closed");toast("Complaint closed. Thanks for confirming.");rTrack()};$("#tReopen").onclick=()=>{setStatus(c,"Reopened","Citizen reported the issue is not fixed.");toast("Complaint reopened and sent back to the department");rTrack()}}
+}
+
+/* ADMIN */
+function bars(el,entries){const m=Math.max(...entries.map(e=>e[1]),1);$(el).innerHTML=entries.map(([k,v])=>`<div class="barrow"><span>${k}</span><div class="track"><div class="fill" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join("")}
+function rAdmin(){
+  const cs=state.complaints,n=s=>cs.filter(c=>s.includes(c.status)).length;
+  $("#kpis").innerHTML=[["Total",cs.length,"var(--accent)"],["Awaiting review",n(["Submitted","Under Review"]),"var(--info)"],["With departments",n(["Assigned","In Progress","Reopened"]),"var(--warn)"],["Resolved / closed",n(["Resolved","Closed"]),"var(--ok)"],["Rejected",n(["Rejected"]),"var(--bad)"]]
+    .map(([l,v,c])=>`<div class="kpi" style="--kc:${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  bars("#catBars",CATS.map(c=>[c,cs.filter(x=>x.cat===c).length]));
+  bars("#statBars",STATUSES.map(s=>[s,n([s])]).filter(e=>e[1]));
+  const f=$("#aFilter").value;
+  $("#adminRows").innerHTML=cs.filter(c=>!f||c.status===f).map(c=>{
+    let act="";
+    if(c.status==="Submitted")act=`<button class="btn ghost small" data-act="review" data-c="${c.id}">Start review</button>`;
+    else if(c.status==="Under Review")act=`<div class="row" style="gap:6px;flex-wrap:nowrap"><select data-dept="${c.id}" aria-label="Department">${Object.values(DEPTS).map(x=>`<option ${x===DEPTS[c.cat]?"selected":""}>${x}</option>`).join("")}</select><button class="btn primary small" data-act="assign" data-c="${c.id}">Assign</button><button class="btn danger small" data-act="reject" data-c="${c.id}">Reject</button></div>`;
+    else act=`<span class="sub" style="color:var(--muted)">No action needed</span>`;
+    return `<tr><td class="mono">${c.id}</td><td>${esc(c.title)}<div class="sub">by ${esc(c.by)} · ${fmt(c.filed)}</div></td><td>${c.ward}</td><td class="pri pri-${c.pri}">${c.pri}</td><td>${pill(c.status)}</td><td>${c.dept||"—"}</td><td>${act}</td></tr>`}).join("");
+}
+$("#aFilter").onchange=rAdmin;
+$("#adminRows").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const c=find(b.dataset.c);
+  if(b.dataset.act==="review"){setStatus(c,"Under Review");toast(c.id+" moved to review")}
+  if(b.dataset.act==="assign"){setStatus(c,"Assigned");c.dept=document.querySelector(`[data-dept="${c.id}"]`).value;toast(c.id+" assigned to "+c.dept)}
+  if(b.dataset.act==="reject"){setStatus(c,"Rejected","Rejected by admin as duplicate or invalid.");toast(c.id+" rejected")}
+  rAdmin()};
+
+/* RESOLVE */
+function rResolve(){
+  const q=state.complaints.filter(c=>["Assigned","In Progress","Reopened"].includes(c.status));
+  if(!state.selected||!q.some(c=>c.id===state.selected))state.selected=q[0]?.id;
+  $("#queue").innerHTML=q.length?q.map(c=>`<button type="button" class="btn ${c.id===state.selected?"primary":"ghost"}" style="justify-content:space-between;text-align:left" data-sel="${c.id}"><span>${esc(c.title)}<br><span class="mono" style="font-weight:500">${c.id}</span></span>${pill(c.status)}</button>`).join(""):`<p class="empty">Queue is empty. Nothing assigned right now.</p>`;
+  const c=find(state.selected||"");
+  $("#resForm").hidden=!c;
+  if(c)$("#resInfo").innerHTML=`<div style="display:grid;gap:6px"><span class="mono">${c.id}</span><h3>${esc(c.title)}</h3><p style="color:var(--muted);font-size:.88rem">${esc(c.land)}, ${c.ward} · ${c.dept} · <span class="pri pri-${c.pri}">${c.pri} priority</span></p></div>`;
+  const done=state.complaints.filter(x=>["Resolved","Closed"].includes(x.status));
+  $("#feedback").innerHTML=`<h3 style="margin-bottom:6px">Citizen feedback on resolved complaints</h3><p style="color:var(--muted);font-size:.88rem;margin-bottom:12px">Citizens rate the fix after resolution. Click the stars to try it.</p>`+
+    done.map(x=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-block:10px"><div><span class="mono">${x.id}</span> ${esc(x.title)}</div><div class="stars" data-rate="${x.id}" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=x.rating?"on":""}" data-v="${i}" aria-label="${i} star">★</button>`).join("")}</div></div>`).join("");
+}
+$("#queue").onclick=e=>{const b=e.target.closest("[data-sel]");if(b){state.selected=b.dataset.sel;rResolve()}};
+$("#resForm").onsubmit=e=>{e.preventDefault();const c=find(state.selected);const s=$("#resStatus").value;setStatus(c,s,$("#resNote").value);toast(c.id+" marked "+s+". Citizen notified by SMS.");rResolve()};
+$("#feedback").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const c=find(b.parentElement.dataset.rate);c.rating=+b.dataset.v;toast("Rated "+c.rating+" of 5");rResolve()};
+
+show();
+</script>
+</body>
+</html>
