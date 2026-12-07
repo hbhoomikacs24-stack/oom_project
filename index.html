@@ -162,6 +162,18 @@ td select{padding:5px 6px;font-size:.82rem;width:auto}
   .barrow{grid-template-columns:90px 1fr 28px}
 }
 @media (prefers-reduced-motion:no-preference){.view{animation:fade .25s ease}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+
+.sr{position:absolute;left:-9999px}
+.who a{font-weight:600;font-size:.82rem;text-decoration:none;padding:4px 6px}
+.barrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stars button:disabled{cursor:default}
+.bar .wrap{max-width:1360px}
+.who{flex-wrap:nowrap;white-space:nowrap;margin-left:auto}
+.who label[for="role"]{position:absolute;left:-9999px}
+.who select{max-width:none}
+nav{flex-wrap:nowrap}
+nav a{white-space:nowrap;padding:6px 9px}
+@media (max-width:1100px){nav{flex-wrap:wrap}.bar .wrap{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -173,8 +185,8 @@ td select{padding:5px 6px;font-size:.82rem;width:auto}
       CivicFix
     </a>
     <nav id="nav" aria-label="Pages"></nav>
-    <div class="who"><label for="role">Viewing as</label>
-      <select id="role"><option>Citizen</option><option>Admin</option><option>Department Staff</option></select>
+    <div class="who"><span id="deptWrap" hidden><label for="deptSel" class="sr">Your department</label><select id="deptSel" aria-label="Your department"></select></span><a href="#login">Log in</a><a href="#register">Register</a><label for="role">Viewing as</label>
+      <select id="role" aria-label="Viewing as"><option>Citizen</option><option>Admin</option><option>Department Staff</option></select>
     </div>
   </div>
 </header>
@@ -294,21 +306,88 @@ td select{padding:5px 6px;font-size:.82rem;width:auto}
   <div class="grid2" id="trackOut"></div>
 </section>
 
-<!-- 6. ADMIN DASHBOARD -->
+<!-- ACCESS DENIED -->
+<section class="view" id="v-denied" hidden>
+  <div class="panel" style="display:grid;gap:12px;max-width:560px">
+    <div class="eyebrow" style="color:var(--bad)">Access denied</div>
+    <h2>You do not have permission to open this page</h2>
+    <p id="deniedTxt" style="color:var(--muted)"></p>
+    <div class="row"><a class="btn primary" id="deniedBtn" href="#home">Go to my dashboard</a></div>
+  </div>
+</section>
+
+<!-- ADMIN: DASHBOARD -->
 <section class="view" id="v-admin" hidden>
-  <div class="head"><div class="eyebrow">Admin</div><h2>Admin dashboard</h2><p>Verify new complaints, assign them to a department, and watch what is overdue.</p></div>
+  <div class="head"><div class="eyebrow">Admin</div><h2>Admin dashboard</h2><p>A summary of every complaint in the system.</p></div>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
     <div class="panel"><h3 style="margin-bottom:12px">Complaints by category</h3><div class="bars" id="catBars"></div></div>
     <div class="panel"><h3 style="margin-bottom:12px">Complaints by status</h3><div class="bars" id="statBars"></div></div>
   </div>
-  <div class="row"><h3>All complaints</h3><select id="aFilter" style="width:auto;margin-left:auto"><option value="">All statuses</option></select></div>
+</section>
+
+<!-- ADMIN: ALL COMPLAINTS -->
+<section class="view" id="v-allc" hidden>
+  <div class="head"><div class="eyebrow">Admin</div><h2>All complaints</h2><p>Verify new complaints. Start a review, or reject duplicates and spam.</p></div>
+  <div class="row"><select id="aFilter" style="width:auto"><option value="">All statuses</option></select></div>
   <div class="tablewrap"><table><thead><tr><th>ID</th><th>Problem</th><th>Ward</th><th>Priority</th><th>Status</th><th>Department</th><th>Action</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+</section>
+
+<!-- ADMIN: ASSIGN STAFF -->
+<section class="view" id="v-assign" hidden>
+  <div class="head"><div class="eyebrow">Admin</div><h2>Assign staff</h2><p>Choose a department and a staff member for every complaint that has been reviewed.</p></div>
+  <div class="tablewrap"><table><thead><tr><th>ID</th><th>Problem</th><th>Priority</th><th>Department</th><th>Staff member</th><th></th></tr></thead><tbody id="assignRows"></tbody></table></div>
+  <h3>Already assigned</h3>
+  <div class="tablewrap"><table><thead><tr><th>ID</th><th>Problem</th><th>Department</th><th>Staff member</th><th>Status</th></tr></thead><tbody id="doneRows"></tbody></table></div>
+</section>
+
+<!-- ADMIN: MANAGE DEPARTMENTS -->
+<section class="view" id="v-depts" hidden>
+  <div class="head"><div class="eyebrow">Admin</div><h2>Manage departments</h2><p>See each department's staff and workload, and add a new department.</p></div>
+  <div class="tablewrap"><table><thead><tr><th>Department</th><th>Staff</th><th>Open complaints</th><th>Resolved</th></tr></thead><tbody id="deptRows"></tbody></table></div>
+  <form class="panel" id="deptForm" style="max-width:560px">
+    <h3>Add a department</h3>
+    <div class="cols">
+      <div class="field"><label for="dName">Department name</label><input id="dName" required placeholder="e.g. Parks &amp; Gardens"></div>
+      <div class="field"><label for="dHead">Head officer name</label><input id="dHead" required placeholder="e.g. Ramesh N"></div>
+    </div>
+    <button class="btn primary" type="submit">Add department</button>
+  </form>
+</section>
+
+<!-- ADMIN: MANAGE USERS -->
+<section class="view" id="v-users" hidden>
+  <div class="head"><div class="eyebrow">Admin</div><h2>Manage users</h2><p>Citizens, department staff and admins. Block an account to stop it from filing complaints.</p></div>
+  <div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody id="userRows"></tbody></table></div>
+</section>
+
+<!-- ADMIN: REPORTS -->
+<section class="view" id="v-reports" hidden>
+  <div class="head"><div class="eyebrow">Admin</div><h2>Reports</h2><p>Where complaints come from and how well they are being resolved.</p></div>
+  <div class="kpis" id="repKpis"></div>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-bottom:12px">By ward</h3><div class="bars" id="repWard"></div></div>
+    <div class="panel"><h3 style="margin-bottom:12px">By department</h3><div class="bars" id="repDept"></div></div>
+    <div class="panel"><h3 style="margin-bottom:12px">By priority</h3><div class="bars" id="repPri"></div></div>
+  </div>
+</section>
+
+<!-- STAFF: DASHBOARD -->
+<section class="view" id="v-staff" hidden>
+  <div class="head"><div class="eyebrow">Department staff</div><h2 id="sTitle">Dashboard</h2><p>Your department's workload at a glance. Use the department box at the top to switch department.</p></div>
+  <div class="kpis" id="sKpis"></div>
+  <div class="panel"><h3 style="margin-bottom:6px">Citizen feedback</h3><div id="sFeed"></div></div>
+</section>
+
+<!-- STAFF: ASSIGNED COMPLAINTS -->
+<section class="view" id="v-assigned" hidden>
+  <div class="head"><div class="eyebrow">Department staff</div><h2>Assigned complaints</h2><p>Complaints sent to your department. Start work to tell the citizen someone is on it.</p></div>
+  <div class="tablewrap"><table><thead><tr><th>ID</th><th>Problem</th><th>Priority</th><th>Status</th><th>Staff</th><th>Action</th></tr></thead><tbody id="asgRows"></tbody></table></div>
 </section>
 
 <!-- 7. RESOLUTION / UPDATE -->
 <section class="view" id="v-resolve" hidden>
-  <div class="head"><div class="eyebrow">Department staff</div><h2>Update &amp; resolve</h2><p>Pick an assigned complaint, post progress, and mark it resolved with a remark and proof photo.</p></div>
+  <div class="head"><div class="eyebrow">Department staff</div><h2 id="resTitle">Update status</h2><p id="resSub"></p></div>
   <div class="grid2">
     <div class="panel" style="display:grid;gap:10px;align-content:start">
       <h3>My work queue</h3>
@@ -316,9 +395,9 @@ td select{padding:5px 6px;font-size:.82rem;width:auto}
     </div>
     <form class="panel" id="resForm">
       <div id="resInfo"></div>
-      <div class="field"><label for="resStatus">New status</label><select id="resStatus"><option>In Progress</option><option>Resolved</option></select></div>
+      <div class="field" id="resStatusF"><label for="resStatus">New status</label><select id="resStatus"><option>In Progress</option><option>Resolved</option></select></div>
       <div class="field"><label for="resNote">Remark for the citizen</label><textarea id="resNote" required>Pothole filled with cold-mix asphalt and the area levelled.</textarea></div>
-      <div class="field"><label for="resPhoto">Proof photo</label><input id="resPhoto" type="file" accept="image/*"></div>
+      <div class="field" id="resPhotoF"><label for="resPhoto">Proof photo</label><input id="resPhoto" type="file" accept="image/*"></div>
       <button class="btn primary" type="submit">Save update</button>
     </form>
   </div>
@@ -370,20 +449,66 @@ function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeou
 function find(id){return state.complaints.find(c=>c.id.toLowerCase()===id.trim().toLowerCase())}
 function setStatus(c,s,note){c.status=s;c.hist.push({s,at:new Date(2026,11,5),note:note||NOTES[s]||""});if(s==="Assigned")c.dept=DEPTS[c.cat]}
 
-const PAGES=[["home","Home"],["register","Register"],["login","Login"],["report","Report"],["complaints","My complaints"],["track","Track"],["admin","Admin"],["resolve","Resolve"]];
-$("#nav").innerHTML=PAGES.map(([k,l])=>`<a href="#${k}">${l}</a>`).join("");
-document.querySelectorAll("#rWard,#cWard").forEach(s=>s.innerHTML=WARDS.map(w=>`<option>${w}</option>`).join(""));
-document.querySelectorAll("#qStatus,#aFilter").forEach(s=>s.innerHTML+=STATUSES.map(w=>`<option>${w}</option>`).join(""));
+/* ROLES, NAVBAR AND ACCESS CONTROL */
+const ROLE_NAV={
+  "Citizen":[["home","Home"],["report","Report Complaint"],["complaints","My Complaints"],["track","Track Complaint"]],
+  "Department Staff":[["staff","Dashboard"],["assigned","Assigned Complaints"],["update","Update Status"],["resolve","Resolve Complaints"]],
+  "Admin":[["admin","Dashboard"],["allc","All Complaints"],["depts","Manage Departments"],["assign","Assign Staff"],["users","Manage Users"],["reports","Reports"]]
+};
+const PUBLIC=["login","register"];
+const LANDING={"Citizen":"home","Department Staff":"staff","Admin":"admin"};
+const VIEW={update:"resolve"};
+const can=r=>PUBLIC.includes(r)||ROLE_NAV[state.role].some(p=>p[0]===r);
+function needRole(r,what){if(state.role!==r){toast("Not allowed. Only "+r+" can "+what+".");return false}return true}
+
+const STAFF=[{name:"Ravi Kumar",dept:"Roads & Infrastructure"},{name:"Suresh B",dept:"Electrical"},{name:"Meena K",dept:"Solid Waste Mgmt"},{name:"Anand P",dept:"Water Supply (BWSSB)"},{name:"Kavya S",dept:"Storm Water Drains"},{name:"Dr. Latha M",dept:"Animal Husbandry"}];
+const DEPT_LIST=Object.values(DEPTS);
+state.dept=DEPT_LIST[0];state.route="home";
+state.complaints.forEach(c=>{if(c.dept)c.staff=(STAFF.find(x=>x.dept===c.dept)||{}).name});
+const USERS=[];
+[...new Set(state.complaints.map(c=>c.by).concat(state.user))].forEach(n=>USERS.push({name:n,role:"Citizen",active:true}));
+STAFF.forEach(x=>USERS.push({name:x.name,role:"Department Staff",active:true}));
+USERS.push({name:"Admin Officer",role:"Admin",active:true});
+function addUser(n){if(n&&!USERS.some(u=>u.name===n))USERS.push({name:n,role:"Citizen",active:true})}
+
+const isOpen=c=>!["Resolved","Closed","Rejected"].includes(c.status);
+const deptOpts=sel=>DEPT_LIST.map(x=>`<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
+const staffOpts=d=>{const l=STAFF.filter(x=>x.dept===d);return l.length?l.map(x=>`<option>${esc(x.name)}</option>`).join(""):`<option value="">No staff yet</option>`};
+const kpiHtml=a=>a.map(([l,v,c])=>`<div class="kpi" style="--kc:${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+const stars=(c,live)=>`<div class="stars" ${live?`data-rate="${c.id}"`:""}>${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=c.rating?"on":""}" ${live?`data-v="${i}"`:"disabled"} aria-label="${i} star">★</button>`).join("")}</div>`;
+const deptC=()=>state.complaints.filter(c=>c.dept===state.dept);
+
+document.querySelectorAll("#rWard,#cWard").forEach(x=>x.innerHTML=WARDS.map(w=>`<option>${w}</option>`).join(""));
+document.querySelectorAll("#qStatus,#aFilter").forEach(x=>x.innerHTML+=STATUSES.map(w=>`<option>${w}</option>`).join(""));
+function fillDeptSel(){$("#deptSel").innerHTML=deptOpts(state.dept)}
+fillDeptSel();
+$("#deptSel").onchange=e=>{state.dept=e.target.value;show()};
+
+function renderNav(cur){$("#nav").innerHTML=ROLE_NAV[state.role].map(([k,l])=>`<a href="#${k}" ${k===cur?'aria-current="page"':""}>${l}</a>`).join("")}
+function setRole(r,quiet){
+  state.role=r;$("#role").value=r;$("#deptWrap").hidden=r!=="Department Staff";
+  if(!quiet)toast("Viewing as "+r);
+  if(location.hash==="#"+LANDING[r])show();else location.hash=LANDING[r];
+}
+$("#role").onchange=e=>setRole(e.target.value);
 
 function show(){
-  let v=location.hash.slice(1); if(!PAGES.some(p=>p[0]===v))v="home";
-  document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
-  document.querySelectorAll("#nav a").forEach(a=>{if(a.hash==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  ({home:rHome,complaints:rMine,track:rTrack,admin:rAdmin,resolve:rResolve}[v]||(()=>{}))();
+  let v=location.hash.slice(1);
+  const known=[...PUBLIC,...Object.values(ROLE_NAV).flat().map(p=>p[0])];
+  if(!known.includes(v))v=LANDING[state.role];
+  const ok=can(v);
+  state.route=v;
+  document.querySelectorAll(".view").forEach(x=>x.hidden=x.id!=="v-"+(ok?(VIEW[v]||v):"denied"));
+  renderNav(v);
   window.scrollTo(0,0);
+  if(!ok){
+    $("#deniedTxt").innerHTML=`You are viewing as <b>${state.role}</b>. This page is only for other roles. Use the menu to open a page that your role is allowed to use.`;
+    $("#deniedBtn").href="#"+LANDING[state.role];
+    return;
+  }
+  ({home:rHome,complaints:rMine,track:rTrack,admin:rAdmin,allc:rAll,assign:rAssign,depts:rDepts,users:rUsers,reports:rReports,staff:rStaff,assigned:rAssigned,update:rResolve,resolve:rResolve}[v]||(()=>{}))();
 }
 addEventListener("hashchange",show);
-$("#role").onchange=e=>{state.role=e.target.value;location.hash=state.role==="Admin"?"admin":state.role==="Citizen"?"complaints":"resolve";toast("Viewing as "+state.role)};
 
 /* HOME */
 function rHome(){
@@ -397,16 +522,16 @@ function rHome(){
 }
 
 /* REGISTER / LOGIN */
-$("#regForm").onsubmit=e=>{e.preventDefault();state.user=$("#rName").value;toast("Account created for "+state.user+". Log in to continue.");location.hash="login"};
+$("#regForm").onsubmit=e=>{e.preventDefault();state.user=$("#rName").value;addUser(state.user);toast("Account created for "+state.user+". Log in to continue.");location.hash="login"};
 $("#loginRole").onclick=e=>{if(e.target.tagName!=="BUTTON")return;[...e.currentTarget.children].forEach(b=>b.setAttribute("aria-pressed",b===e.target))};
-$("#loginForm").onsubmit=e=>{e.preventDefault();const r=$("#loginRole [aria-pressed=true]").textContent;state.role=r;$("#role").value=r;toast("Logged in as "+r);location.hash=r==="Admin"?"admin":r==="Citizen"?"complaints":"resolve"};
+$("#loginForm").onsubmit=e=>{e.preventDefault();const r=$("#loginRole [aria-pressed=true]").textContent;setRole(r,true);toast("Logged in as "+r)};
 
 /* REPORT */
 $("#catChips").innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===state.cat}">${c}</button>`).join("");
 $("#catChips").onclick=e=>{if(e.target.tagName!=="BUTTON")return;state.cat=e.target.textContent;[...e.currentTarget.children].forEach(b=>b.setAttribute("aria-pressed",b===e.target))};
 $("#cPhoto").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#dropImg").src=r.result;$("#dropImg").hidden=false;$("#dropTxt").textContent=f.name};r.readAsDataURL(f)};
 $("#reportForm").onreset=()=>{$("#dropImg").hidden=true;$("#dropTxt").textContent="Attach a JPG or PNG of the problem"};
-$("#reportForm").onsubmit=e=>{e.preventDefault();
+$("#reportForm").onsubmit=e=>{e.preventDefault();if(!needRole("Citizen","submit complaints"))return;const u=USERS.find(x=>x.name===state.user);if(u&&!u.active){toast("Your account is blocked. Please contact the admin.");return}
   const c={id:"CMP-2026-0"+(seq++),title:$("#cTitle").value,cat:state.cat,ward:$("#cWard").value,land:$("#cLand").value,pri:$("#cPri").value,status:"Submitted",filed:new Date(2026,11,5),by:state.user,dept:"",hist:[{s:"Submitted",at:new Date(2026,11,5),note:"Complaint received."}],rating:0,desc:$("#cDesc").value};
   state.complaints.unshift(c);e.target.reset();toast("Complaint "+c.id+" submitted");$("#tId").value=c.id;location.hash="track"};
 
@@ -419,64 +544,140 @@ function rMine(){
 $("#qSearch").oninput=rMine;$("#qStatus").onchange=rMine;
 document.addEventListener("click",e=>{const a=e.target.closest("[data-id]");if(a)$("#tId").value=a.dataset.id});
 
-/* TRACK */
+/* TRACK (citizen) */
 $("#trackForm").onsubmit=e=>{e.preventDefault();rTrack()};
 function rTrack(){
-  if(!$("#tId").value)$("#tId").value="CMP-2026-0142";
+  if(!$("#tId").value)$("#tId").value=(state.complaints.find(c=>c.by===state.user)||{}).id||"";
   const c=find($("#tId").value);
   if(!c){$("#trackOut").innerHTML=`<div class="panel">No complaint found with ID <span class="mono">${esc($("#tId").value)}</span>. Check the ID in your confirmation message.</div>`;return}
+  if(c.by!==state.user){$("#trackOut").innerHTML=`<div class="panel">Complaint <span class="mono">${c.id}</span> belongs to another citizen. You can only track your own complaints.</div>`;return}
   const rejected=c.status==="Rejected", cur=FLOW.indexOf(c.status==="Reopened"?"In Progress":c.status);
   const steps=rejected?[{s:"Submitted"},{s:"Under Review"},{s:"Rejected"}]:FLOW.map(s=>({s}));
   const tl=steps.map((st,i)=>{const h=[...c.hist].reverse().find(x=>x.s===st.s);
     const k=rejected?(st.s==="Rejected"?"bad":"done"):(i<cur?"done":i===cur?(c.status==="Closed"?"done":"now"):"");
     return `<li class="${k}"><span class="dot">${k==="bad"?"✕":k==="done"?"✓":i+1}</span><div><b>${st.s}</b><small>${h?fmt(h.at)+" · "+esc(h.note):"Pending"}</small></div></li>`}).join("");
+  const rate=["Resolved","Closed"].includes(c.status)?`<div style="display:grid;gap:4px"><span class="lbl">Rate this resolution</span>${stars(c,true)}</div>`:"";
   $("#trackOut").innerHTML=`<div class="panel" style="display:grid;gap:14px;align-content:start">
     <div class="row" style="justify-content:space-between"><span class="mono">${c.id}</span>${pill(c.status)}</div>
     <h3>${esc(c.title)}</h3>
-    <dl class="kv"><dt>Category</dt><dd>${c.cat}</dd><dt>Location</dt><dd>${esc(c.land)}, ${c.ward}</dd><dt>Priority</dt><dd class="pri pri-${c.pri}">${c.pri}</dd><dt>Department</dt><dd>${c.dept||"Not assigned yet"}</dd><dt>Filed by</dt><dd>${esc(c.by)} on ${fmt(c.filed)}</dd></dl>
+    <dl class="kv"><dt>Category</dt><dd>${c.cat}</dd><dt>Location</dt><dd>${esc(c.land)}, ${c.ward}</dd><dt>Priority</dt><dd class="pri pri-${c.pri}">${c.pri}</dd><dt>Department</dt><dd>${c.dept||"Not assigned yet"}</dd><dt>Staff</dt><dd>${esc(c.staff||"Not assigned yet")}</dd><dt>Filed by</dt><dd>${esc(c.by)} on ${fmt(c.filed)}</dd></dl>
     ${c.status==="Resolved"?`<div class="row"><button class="btn primary small" id="tClose">Confirm fix &amp; close</button><button class="btn danger small" id="tReopen">Not fixed, reopen</button></div>`:""}
+    ${rate}
   </div><div class="panel"><h3 style="margin-bottom:14px">Progress</h3><ol class="timeline">${tl}</ol></div>`;
-  if(c.status==="Resolved"){$("#tClose").onclick=()=>{setStatus(c,"Closed");toast("Complaint closed. Thanks for confirming.");rTrack()};$("#tReopen").onclick=()=>{setStatus(c,"Reopened","Citizen reported the issue is not fixed.");toast("Complaint reopened and sent back to the department");rTrack()}}
+  if(c.status==="Resolved"){
+    $("#tClose").onclick=()=>{if(!needRole("Citizen","close complaints"))return;setStatus(c,"Closed");toast("Complaint closed. Thanks for confirming.");rTrack()};
+    $("#tReopen").onclick=()=>{if(!needRole("Citizen","reopen complaints"))return;setStatus(c,"Reopened","Citizen reported the issue is not fixed.");toast("Complaint reopened and sent back to the department");rTrack()};
+  }
 }
+$("#trackOut").onclick=e=>{const b=e.target.closest("[data-v]");if(!b||!needRole("Citizen","rate complaints"))return;const c=find($("#tId").value);c.rating=+b.dataset.v;toast("Rated "+c.rating+" of 5. Thank you!");rTrack()};
 
-/* ADMIN */
-function bars(el,entries){const m=Math.max(...entries.map(e=>e[1]),1);$(el).innerHTML=entries.map(([k,v])=>`<div class="barrow"><span>${k}</span><div class="track"><div class="fill" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join("")}
+/* ADMIN: dashboard */
+function bars(el,entries){const m=Math.max(...entries.map(e=>e[1]),1);$(el).innerHTML=entries.map(([k,v])=>`<div class="barrow"><span title="${esc(k)}">${esc(k)}</span><div class="track"><div class="fill" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join("")}
 function rAdmin(){
   const cs=state.complaints,n=s=>cs.filter(c=>s.includes(c.status)).length;
-  $("#kpis").innerHTML=[["Total",cs.length,"var(--accent)"],["Awaiting review",n(["Submitted","Under Review"]),"var(--info)"],["With departments",n(["Assigned","In Progress","Reopened"]),"var(--warn)"],["Resolved / closed",n(["Resolved","Closed"]),"var(--ok)"],["Rejected",n(["Rejected"]),"var(--bad)"]]
-    .map(([l,v,c])=>`<div class="kpi" style="--kc:${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("#kpis").innerHTML=kpiHtml([["Total",cs.length,"var(--accent)"],["Awaiting review",n(["Submitted","Under Review"]),"var(--info)"],["With departments",n(["Assigned","In Progress","Reopened"]),"var(--warn)"],["Resolved / closed",n(["Resolved","Closed"]),"var(--ok)"],["Rejected",n(["Rejected"]),"var(--bad)"]]);
   bars("#catBars",CATS.map(c=>[c,cs.filter(x=>x.cat===c).length]));
   bars("#statBars",STATUSES.map(s=>[s,n([s])]).filter(e=>e[1]));
+}
+
+/* ADMIN: all complaints */
+function rAll(){
   const f=$("#aFilter").value;
-  $("#adminRows").innerHTML=cs.filter(c=>!f||c.status===f).map(c=>{
-    let act="";
-    if(c.status==="Submitted")act=`<button class="btn ghost small" data-act="review" data-c="${c.id}">Start review</button>`;
-    else if(c.status==="Under Review")act=`<div class="row" style="gap:6px;flex-wrap:nowrap"><select data-dept="${c.id}" aria-label="Department">${Object.values(DEPTS).map(x=>`<option ${x===DEPTS[c.cat]?"selected":""}>${x}</option>`).join("")}</select><button class="btn primary small" data-act="assign" data-c="${c.id}">Assign</button><button class="btn danger small" data-act="reject" data-c="${c.id}">Reject</button></div>`;
-    else act=`<span class="sub" style="color:var(--muted)">No action needed</span>`;
+  $("#adminRows").innerHTML=state.complaints.filter(c=>!f||c.status===f).map(c=>{
+    let act=`<span class="sub" style="color:var(--muted)">No action needed</span>`;
+    if(c.status==="Submitted")act=`<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn primary small" data-act="review" data-c="${c.id}">Start review</button><button class="btn danger small" data-act="reject" data-c="${c.id}">Reject</button></div>`;
+    else if(c.status==="Under Review")act=`<div class="row" style="gap:6px;flex-wrap:nowrap"><a class="btn ghost small" href="#assign">Assign staff</a><button class="btn danger small" data-act="reject" data-c="${c.id}">Reject</button></div>`;
     return `<tr><td class="mono">${c.id}</td><td>${esc(c.title)}<div class="sub">by ${esc(c.by)} · ${fmt(c.filed)}</div></td><td>${c.ward}</td><td class="pri pri-${c.pri}">${c.pri}</td><td>${pill(c.status)}</td><td>${c.dept||"—"}</td><td>${act}</td></tr>`}).join("");
 }
-$("#aFilter").onchange=rAdmin;
-$("#adminRows").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const c=find(b.dataset.c);
+$("#aFilter").onchange=rAll;
+$("#adminRows").onclick=e=>{const b=e.target.closest("[data-act]");if(!b||!needRole("Admin","verify complaints"))return;const c=find(b.dataset.c);
   if(b.dataset.act==="review"){setStatus(c,"Under Review");toast(c.id+" moved to review")}
-  if(b.dataset.act==="assign"){setStatus(c,"Assigned");c.dept=document.querySelector(`[data-dept="${c.id}"]`).value;toast(c.id+" assigned to "+c.dept)}
   if(b.dataset.act==="reject"){setStatus(c,"Rejected","Rejected by admin as duplicate or invalid.");toast(c.id+" rejected")}
-  rAdmin()};
+  rAll()};
 
-/* RESOLVE */
+/* ADMIN: assign staff */
+function rAssign(){
+  const q=state.complaints.filter(c=>c.status==="Under Review");
+  $("#assignRows").innerHTML=q.length?q.map(c=>{const d=DEPTS[c.cat]||DEPT_LIST[0];return `<tr><td class="mono">${c.id}</td><td>${esc(c.title)}<div class="sub">${c.cat} · ${c.ward}</div></td><td class="pri pri-${c.pri}">${c.pri}</td><td><select data-dsel="${c.id}" aria-label="Department">${deptOpts(d)}</select></td><td><select data-ssel="${c.id}" aria-label="Staff member">${staffOpts(d)}</select></td><td><button class="btn primary small" data-go="${c.id}">Assign</button></td></tr>`}).join(""):`<tr><td colspan="6" class="empty">No complaints are waiting for assignment. Start a review from All Complaints first.</td></tr>`;
+  const a=state.complaints.filter(c=>c.staff);
+  $("#doneRows").innerHTML=a.length?a.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.title)}</td><td>${esc(c.dept)}</td><td>${esc(c.staff)}</td><td>${pill(c.status)}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">Nothing assigned yet.</td></tr>`;
+}
+$("#assignRows").onchange=e=>{const d=e.target.closest("[data-dsel]");if(d)document.querySelector(`[data-ssel="${d.dataset.dsel}"]`).innerHTML=staffOpts(d.value)};
+$("#assignRows").onclick=e=>{const b=e.target.closest("[data-go]");if(!b||!needRole("Admin","assign staff"))return;
+  const c=find(b.dataset.go),d=document.querySelector(`[data-dsel="${c.id}"]`).value,st=document.querySelector(`[data-ssel="${c.id}"]`).value;
+  if(!st){toast("Pick a department that has a staff member.");return}
+  setStatus(c,"Assigned","Assigned to "+st+" ("+d+").");c.dept=d;c.staff=st;toast(c.id+" assigned to "+st);rAssign()};
+
+/* ADMIN: departments */
+function rDepts(){
+  $("#deptRows").innerHTML=DEPT_LIST.map(d=>{const m=state.complaints.filter(c=>c.dept===d);return `<tr><td>${esc(d)}</td><td>${STAFF.filter(x=>x.dept===d).map(x=>esc(x.name)).join(", ")||"—"}</td><td>${m.filter(isOpen).length}</td><td>${m.filter(c=>["Resolved","Closed"].includes(c.status)).length}</td></tr>`}).join("");
+}
+$("#deptForm").onsubmit=e=>{e.preventDefault();if(!needRole("Admin","manage departments"))return;
+  const n=$("#dName").value.trim(),h=$("#dHead").value.trim();
+  if(DEPT_LIST.includes(n)){toast("That department already exists.");return}
+  DEPT_LIST.push(n);STAFF.push({name:h,dept:n});USERS.push({name:h,role:"Department Staff",active:true});fillDeptSel();e.target.reset();toast(n+" added");rDepts()};
+
+/* ADMIN: users */
+function rUsers(){
+  const rc={"Citizen":"s-Submitted","Department Staff":"s-Assigned","Admin":"s-Under-Review"};
+  $("#userRows").innerHTML=USERS.map((u,i)=>`<tr><td>${esc(u.name)}</td><td><span class="pill ${rc[u.role]}">${u.role}</span></td><td>${u.active?'<span class="pill s-Resolved">Active</span>':'<span class="pill s-Rejected">Blocked</span>'}</td><td>${u.role==="Admin"?'<span class="sub" style="color:var(--muted)">Cannot be blocked</span>':`<button class="btn ${u.active?"danger":"ghost"} small" data-tog="${i}">${u.active?"Block":"Activate"}</button>`}</td></tr>`).join("");
+}
+$("#userRows").onclick=e=>{const b=e.target.closest("[data-tog]");if(!b||!needRole("Admin","manage users"))return;const u=USERS[+b.dataset.tog];u.active=!u.active;toast(u.name+(u.active?" activated":" blocked"));rUsers()};
+
+/* ADMIN: reports */
+function rReports(){
+  const cs=state.complaints,done=cs.filter(c=>["Resolved","Closed"].includes(c.status)).length,rated=cs.filter(c=>c.rating);
+  const avg=rated.length?(rated.reduce((a,c)=>a+c.rating,0)/rated.length).toFixed(1)+" / 5":"No ratings";
+  $("#repKpis").innerHTML=kpiHtml([["Total complaints",cs.length,"var(--accent)"],["Resolution rate",Math.round(done/cs.length*100)+"%","var(--ok)"],["Average citizen rating",avg,"var(--warn)"],["Still open",cs.filter(isOpen).length,"var(--info)"]]);
+  bars("#repWard",WARDS.map(w=>[w,cs.filter(c=>c.ward===w).length]));
+  bars("#repDept",DEPT_LIST.map(d=>[d,cs.filter(c=>c.dept===d).length]));
+  bars("#repPri",["High","Medium","Low"].map(p=>[p,cs.filter(c=>c.pri===p).length]));
+}
+
+/* STAFF: dashboard */
+function rStaff(){
+  const m=deptC(),n=s=>m.filter(c=>s.includes(c.status)).length;
+  $("#sTitle").textContent=state.dept+" dashboard";
+  $("#sKpis").innerHTML=kpiHtml([["New assignments",n(["Assigned"]),"var(--violet)"],["In progress",n(["In Progress"]),"var(--warn)"],["Reopened",n(["Reopened"]),"var(--bad)"],["Resolved / closed",n(["Resolved","Closed"]),"var(--ok)"]]);
+  const r=m.filter(c=>c.rating);
+  $("#sFeed").innerHTML=r.length?r.map(c=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-block:10px"><div><span class="mono">${c.id}</span> ${esc(c.title)}</div>${stars(c,false)}</div>`).join(""):`<p class="empty">No citizen ratings for this department yet.</p>`;
+}
+
+/* STAFF: assigned complaints */
+function rAssigned(){
+  const q=deptC().filter(c=>["Assigned","In Progress","Reopened"].includes(c.status));
+  $("#asgRows").innerHTML=q.length?q.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.title)}<div class="sub">${esc(c.land)}, ${c.ward}</div></td><td class="pri pri-${c.pri}">${c.pri}</td><td>${pill(c.status)}</td><td>${esc(c.staff||"—")}</td><td>${c.status==="In Progress"?`<a class="btn ghost small" href="#resolve" data-pick="${c.id}">Resolve</a>`:`<button class="btn primary small" data-start="${c.id}">Start work</button>`}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">Nothing is assigned to ${esc(state.dept)} right now.</td></tr>`;
+}
+$("#asgRows").onclick=e=>{
+  const p=e.target.closest("[data-pick]");if(p){state.selected=p.dataset.pick;return}
+  const b=e.target.closest("[data-start]");if(!b||!needRole("Department Staff","start work"))return;
+  const c=find(b.dataset.start);setStatus(c,"In Progress","Field officer is on site.");toast(c.id+" is now in progress");rAssigned()};
+
+/* STAFF: update status / resolve complaints (one page, two modes) */
 function rResolve(){
-  const q=state.complaints.filter(c=>["Assigned","In Progress","Reopened"].includes(c.status));
+  const upd=state.route==="update";
+  $("#resTitle").textContent=upd?"Update status":"Resolve complaints";
+  $("#resSub").textContent=upd?"Pick an assigned complaint and post a progress update for the citizen.":"Mark finished work as resolved with a remark and a proof photo.";
+  $("#resStatus").innerHTML=upd?"<option>In Progress</option>":"<option>Resolved</option>";
+  $("#resPhotoF").hidden=upd;$("#feedback").hidden=upd;
+  const q=deptC().filter(c=>upd?["Assigned","In Progress","Reopened"].includes(c.status):c.status==="In Progress");
   if(!state.selected||!q.some(c=>c.id===state.selected))state.selected=q[0]?.id;
-  $("#queue").innerHTML=q.length?q.map(c=>`<button type="button" class="btn ${c.id===state.selected?"primary":"ghost"}" style="justify-content:space-between;text-align:left" data-sel="${c.id}"><span>${esc(c.title)}<br><span class="mono" style="font-weight:500">${c.id}</span></span>${pill(c.status)}</button>`).join(""):`<p class="empty">Queue is empty. Nothing assigned right now.</p>`;
+  $("#queue").innerHTML=q.length?q.map(c=>`<button type="button" class="btn ${c.id===state.selected?"primary":"ghost"}" style="justify-content:space-between;text-align:left" data-sel="${c.id}"><span>${esc(c.title)}<br><span class="mono" style="font-weight:500">${c.id}</span></span>${pill(c.status)}</button>`).join(""):`<p class="empty">${upd?"Nothing assigned to "+esc(state.dept)+" right now.":"No complaints are in progress. Start work from Assigned Complaints first."}</p>`;
   const c=find(state.selected||"");
   $("#resForm").hidden=!c;
-  if(c)$("#resInfo").innerHTML=`<div style="display:grid;gap:6px"><span class="mono">${c.id}</span><h3>${esc(c.title)}</h3><p style="color:var(--muted);font-size:.88rem">${esc(c.land)}, ${c.ward} · ${c.dept} · <span class="pri pri-${c.pri}">${c.pri} priority</span></p></div>`;
-  const done=state.complaints.filter(x=>["Resolved","Closed"].includes(x.status));
-  $("#feedback").innerHTML=`<h3 style="margin-bottom:6px">Citizen feedback on resolved complaints</h3><p style="color:var(--muted);font-size:.88rem;margin-bottom:12px">Citizens rate the fix after resolution. Click the stars to try it.</p>`+
-    done.map(x=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-block:10px"><div><span class="mono">${x.id}</span> ${esc(x.title)}</div><div class="stars" data-rate="${x.id}" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=x.rating?"on":""}" data-v="${i}" aria-label="${i} star">★</button>`).join("")}</div></div>`).join("");
+  if(c){
+    $("#resInfo").innerHTML=`<div style="display:grid;gap:6px"><span class="mono">${c.id}</span><h3>${esc(c.title)}</h3><p style="color:var(--muted);font-size:.88rem">${esc(c.land)}, ${c.ward} · ${esc(c.dept)} · <span class="pri pri-${c.pri}">${c.pri} priority</span></p></div>`;
+    const key=c.id+state.route;if(state.noteKey!==key){$("#resNote").value=upd?"Field team has reached the spot and work has started.":"Work completed and the area has been cleaned.";state.noteKey=key}
+  }
+  const done=state.complaints.filter(x=>x.dept===state.dept&&["Resolved","Closed"].includes(x.status));
+  $("#feedback").innerHTML=`<h3 style="margin-bottom:6px">Citizen feedback on resolved complaints</h3><p style="color:var(--muted);font-size:.88rem;margin-bottom:12px">Only citizens can rate a fix. Ratings appear here after they do.</p>`+
+    (done.length?done.map(x=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-block:10px"><div><span class="mono">${x.id}</span> ${esc(x.title)}</div>${stars(x,false)}</div>`).join(""):`<p class="empty">No resolved complaints yet.</p>`);
 }
-$("#queue").onclick=e=>{const b=e.target.closest("[data-sel]");if(b){state.selected=b.dataset.sel;rResolve()}};
-$("#resForm").onsubmit=e=>{e.preventDefault();const c=find(state.selected);const s=$("#resStatus").value;setStatus(c,s,$("#resNote").value);toast(c.id+" marked "+s+". Citizen notified by SMS.");rResolve()};
-$("#feedback").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const c=find(b.parentElement.dataset.rate);c.rating=+b.dataset.v;toast("Rated "+c.rating+" of 5");rResolve()};
+$("#queue").onclick=e=>{const b=e.target.closest("[data-sel]");if(b){state.selected=b.dataset.sel;state.noteKey="";rResolve()}};
+$("#resForm").onsubmit=e=>{e.preventDefault();if(!needRole("Department Staff","update complaints"))return;
+  const c=find(state.selected),s=$("#resStatus").value;
+  c.staff=c.staff||(STAFF.find(x=>x.dept===state.dept)||{}).name;
+  setStatus(c,s,$("#resNote").value);toast(c.id+" marked "+s+". Citizen notified by SMS.");state.noteKey="";rResolve()};
 
 show();
 </script>
